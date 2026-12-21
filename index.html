@@ -1,67 +1,197 @@
 <!doctype html>
 <html lang="bn">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dealer Management System</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#172033;font-family:system-ui,"Noto Sans Bengali",sans-serif}
-header{background:#102a56;color:#fff;padding:15px 20px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
-h1{font-size:20px;margin:0}small,.muted{color:#687386}.headsmall{color:#cbd7ec}
-select,input,button{font:inherit;border:1px solid #dce3ed;border-radius:9px;padding:9px;background:white;color:#172033}
-button{background:#155eef;color:white;border:0;cursor:pointer;font-weight:600}.secondary{background:#eaf0ff;color:#1749a5}.danger{background:#fff0ee;color:#a52b20}
-.wrap{max-width:1200px;margin:auto;padding:16px}.nav{display:flex;gap:7px;overflow:auto;padding:10px 0}.tab{white-space:nowrap;background:#fff;color:#344054;border:1px solid #dce3ed}.tab.active{background:#155eef;color:#fff}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.card,.panel{background:#fff;border:1px solid #e2e8f0;border-radius:13px;padding:14px;margin-bottom:12px}
-.metric small{display:block;color:#687386}.metric strong{font-size:23px;display:block;margin-top:7px}.panel h2{font-size:17px;margin:0 0 12px}
-.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.form label{font-size:13px;color:#687386}.form input,.form select{width:100%;display:block;margin-top:4px}
-.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:9px;text-align:left;border-bottom:1px solid #e7ebf1;font-size:14px}th{background:#f7f9fc}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pill{border-radius:20px;padding:3px 8px;background:#edf3ff;color:#164da8;font-size:12px}.good{background:#e8f7ee;color:#12643b}.bad{background:#fff0ee;color:#a52b20}
-.notice{background:#fff8e6;color:#79530a;padding:10px;border-radius:9px;font-size:13px;margin-top:10px}.hidden{display:none}
-@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.form{grid-template-columns:1fr 1fr}.wrap{padding:10px}}
-@media(max-width:430px){.form{grid-template-columns:1fr}}
-@media print{header,.nav,.noprint{display:none!important}body{background:#fff}.wrap{padding:0}}
-</style></head>
+header{background:#102a43;color:white;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}main{max-width:1100px;margin:18px auto;padding:0 12px}
+.card{background:white;border:1px solid #e1e8f0;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #102a430a}
+input,select,button{font:inherit;padding:10px;border:1px solid #ccd6e0;border-radius:8px;width:100%;margin:5px 0}
+button{background:#1769aa;color:white;border:0;font-weight:600;cursor:pointer}button.secondary{background:#e8eef5;color:#172033}button.danger{background:#b42318}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.tabs button{width:auto;margin:0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px;border-bottom:1px solid #e6ebf0;text-align:left}
+.muted{color:#667085;font-size:13px}.hidden{display:none}.status{padding:10px;border-radius:8px;background:#eef6ff;margin:10px 0}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{width:auto}
+@media(max-width:600px){table{font-size:12px}th,td{padding:7px}}
+</style>
+</head>
 <body>
-<header><div><h1>Dealer Management System</h1><small class="headsmall">প্লাস্টিক ডিলারশিপ ব্যবস্থাপনা</small></div>
-<label>ডেমো লগইন:
-<select id="role"><option value="owner">মালিক</option><option>SR-01</option><option>SR-02</option><option>SR-03</option><option>SR-04</option><option>SR-05</option><option>SR-06</option><option>SR-07</option><option>SR-08</option><option>SR-09</option><option>SR-10</option></select></label></header>
-<div class="wrap"><nav id="nav" class="nav noprint"></nav><main id="main"></main>
-<p class="muted">ডেমো সতর্কতা: এই নমুনা একই ব্রাউজারের Local Storage-এ ডেটা রাখে। এটি অনলাইন বহু-ব্যবহারকারীর নিরাপদ সিস্টেম নয়। বাস্তব ব্যবহারের আগে Supabase Authentication ও Row Level Security যুক্ত করতে হবে।</p></div>
+<header><h1>ডিলার ম্যানেজমেন্ট সিস্টেম</h1><div id="userbar" class="muted" style="color:#dce8f3"></div></header>
+<main>
+<section id="login" class="card">
+<h2>লগইন</h2>
+<p class="muted">তোমার Supabase Auth-এ তৈরি করা ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করো।</p>
+<input id="email" type="email" placeholder="ইমেইল" autocomplete="username">
+<input id="password" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password">
+<button id="loginBtn">লগইন করো</button>
+<div id="loginMsg" class="muted"></div>
+</section>
+
+<section id="app" class="hidden">
+<div class="card">
+<div class="actions"><strong id="welcome"></strong><button class="secondary" id="refreshBtn">রিফ্রেশ</button><button class="danger" id="logoutBtn">লগআউট</button></div>
+<div id="notice" class="status">ডেটা লোড হচ্ছে...</div>
+</div>
+<div class="tabs">
+<button data-tab="dashboard">ড্যাশবোর্ড</button>
+<button data-tab="products">পণ্য ও স্টক</button>
+<button data-tab="customers">কাস্টমার</button>
+<button data-tab="neworder">নতুন অর্ডার</button>
+<button data-tab="orders">অর্ডার</button>
+</div>
+
+<section id="dashboard" class="tab card">
+<h2>ড্যাশবোর্ড</h2><div class="grid">
+<div class="card"><div class="muted">মোট পণ্য</div><h2 id="countProducts">০</h2></div>
+<div class="card"><div class="muted">মোট কাস্টমার</div><h2 id="countCustomers">০</h2></div>
+<div class="card"><div class="muted">দেখানো অর্ডার</div><h2 id="countOrders">০</h2></div>
+</div>
+<p class="muted">এই ড্যাশবোর্ডে লগইন করা ব্যবহারকারীর অনুমোদিত ডেটাই দেখানো হবে।</p>
+</section>
+
+<section id="products" class="tab card hidden"><h2>পণ্য ও স্টক</h2><div id="productList">লোড হচ্ছে...</div></section>
+<section id="customers" class="tab card hidden"><h2>কাস্টমার</h2><div id="customerList">লোড হচ্ছে...</div></section>
+
+<section id="neworder" class="tab card hidden">
+<h2>নতুন অর্ডার</h2>
+<label>কাস্টমার</label><select id="orderCustomer"></select>
+<label>পেমেন্ট ধরন</label><select id="paymentType"><option value="credit">বাকি</option><option value="cash">নগদ</option></select>
+<div id="orderLines"></div>
+<button class="secondary" id="addLineBtn">আরেকটি পণ্য যোগ করো</button>
+<button id="submitOrderBtn">অর্ডার জমা দাও</button>
+<p class="muted">অর্ডার জমা হলে ডাটাবেসের create_dealer_order ফাংশন স্টক একবারে কমাবে এবং মূল্য/স্টক যাচাই করবে।</p>
+</section>
+
+<section id="orders" class="tab card hidden"><h2>অর্ডার তালিকা</h2><div id="orderList">লোড হচ্ছে...</div></section>
+</section>
+</main>
 <script>
-const initial={products:[
-{id:1,name:"প্লাস্টিক বদনা",cat:"বাথরুম আইটেম",buy:50,lock:60,sell:65,stock:500,bad:20},
-{id:2,name:"প্লাস্টিক বালতি",cat:"গৃহস্থালি",buy:120,lock:140,sell:150,stock:220,bad:5},
-{id:3,name:"প্লাস্টিক মগ",cat:"বাথরুম আইটেম",buy:20,lock:25,sell:30,stock:800,bad:12}],
-customers:[{id:1,name:"মেসার্স রহমান স্টোর",phone:"01700000000",address:"আতাইকুলা"},{id:2,name:"নূর ট্রেডার্স",phone:"01800000000",address:"পাবনা"}],
-orders:[],payments:[],returns:[]};
-let db=JSON.parse(localStorage.getItem("dms_demo")||"null")||initial;
-let page="home";const $=id=>document.getElementById(id),v=id=>$(id)?.value||"",cash=n=>"৳"+Number(n||0).toLocaleString("en-US"),reportDateTime=()=>new Date().toLocaleString("bn-BD",{timeZone:"Asia/Dhaka",year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true});
-const role=()=>v("role"),isOwner=()=>role()==="owner",save=()=>localStorage.setItem("dms_demo",JSON.stringify(db));
-const srOrders=()=>db.orders.filter(o=>isOwner()||o.sr===role());
-const delivered=()=>db.orders.filter(o=>o.status==="ডেলিভারি সম্পন্ন");
-const tabs=[["home","ড্যাশবোর্ড"],["products","পণ্য ও স্টক"],["order","নতুন অর্ডার"],["approvals","অর্ডার অনুমোদন"],["customers","কাস্টমার ও বাকি"],["returns","রিটার্ন"],["reports","রিপোর্ট"]];
-function render(){ $("nav").innerHTML=tabs.filter(([k])=>isOwner()||["home","order","customers"].includes(k)).map(([k,t])=>`<button class="tab ${page===k?"active":""}" onclick="page='${k}';render()">${t}</button>`).join("");
-$("main").innerHTML=({home,products,order,approvals,customers,returns,reports})[page]();$("role").onchange=()=>{page="home";render()}}
-function home(){let sales=delivered().reduce((s,o)=>s+o.total,0),due=delivered().reduce((s,o)=>s+o.due,0),stock=db.products.reduce((s,p)=>s+p.stock*p.buy,0),profit=delivered().reduce((s,o)=>s+o.items.reduce((a,i)=>a+(i.price-i.buy)*i.qty,0),0);
-return `<div class="grid"><div class="card metric"><small>স্টক মূল্য (ক্রয়মূল্যে)</small><strong>${cash(stock)}</strong></div><div class="card metric"><small>ডেলিভারি বিক্রি</small><strong>${cash(sales)}</strong></div><div class="card metric"><small>ডেলিভারি বাকি</small><strong>${cash(due)}</strong></div><div class="card metric"><small>মোট গ্রস লাভ</small><strong>${cash(profit)}</strong></div></div><section class="panel"><h2>${isOwner()?"সাম্প্রতিক সব অর্ডার":"আমার অর্ডার"}</h2>${ordersTable(srOrders().slice().reverse().slice(0,10))}</section>`}
-function products(){return `<section class="panel"><h2>নতুন পণ্য / স্টক উঠানো</h2><div class="form"><label>পণ্যের নাম<input id="pn"></label><label>ক্যাটাগরি<input id="pc"></label><label>কেনা দাম<input id="pb" type="number" min="0"></label><label>লক দাম<input id="pl" type="number" min="0"></label><label>বিক্রির দাম<input id="ps" type="number" min="0"></label><label>পিস<input id="pq" type="number" min="0"></label></div><p><button onclick="addProduct()">সংরক্ষণ</button></p><div class="notice">লক দামের নিচে SR অর্ডার দিতে পারবে না। অর্ডার জমা হলেই স্টক কমবে।</div></section><section class="panel"><h2>স্টক তালিকা</h2>${productTable()}</section>`}
-function productTable(){return `<div class="tablewrap"><table><tr><th>পণ্য</th><th>ক্যাটাগরি</th><th>ভালো স্টক</th><th>নষ্ট</th><th>কেনা দাম</th><th>লক দাম</th><th>বিক্রি দাম</th><th>স্টক মূল্য</th></tr>${db.products.map(p=>`<tr><td>${p.name}</td><td>${p.cat}</td><td>${p.stock}</td><td>${p.bad}</td><td>${cash(p.buy)}</td><td>${cash(p.lock)}</td><td>${cash(p.sell)}</td><td>${cash(p.stock*p.buy)}</td></tr>`).join("")}</table></div>`}
-function addProduct(){let p={id:Date.now(),name:v("pn"),cat:v("pc"),buy:+v("pb"),lock:+v("pl"),sell:+v("ps"),stock:+v("pq"),bad:0};if(!p.name||p.buy<0||p.lock<p.buy||p.sell<p.lock||p.stock<0)return alert("নাম ও দাম যাচাই করুন। বিক্রির দাম লক দামের কম হতে পারবে না।");db.products.push(p);save();render()}
-function order(){let options=db.products.map(p=>`<option value="${p.id}">${p.name} | স্টক ${p.stock} | লক ${cash(p.lock)}</option>`).join("");return `<section class="panel"><h2>অর্ডার নেওয়া</h2><div class="form"><label>কাস্টমার<select id="oc">${db.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join("")}</select></label><label>পণ্য<select id="op">${options}</select></label><label>পরিমাণ (পিস)<input id="oq" type="number" min="1" value="1"></label><label>প্রতি পিস বিক্রির দাম<input id="oprice" type="number" min="0"></label><label>নগদ জমা<input id="ocash" type="number" min="0" value="0"></label></div><p><button onclick="submitOrder()">অর্ডার জমা দিন</button></p><div class="notice">অর্ডার জমা দেওয়ার সঙ্গে সঙ্গেই স্টক কমবে। মালিক বাতিল করলে স্টক ফেরত আসবে।</div></section><section class="panel"><h2>${isOwner()?"সব অর্ডার":"আমার অর্ডার"}</h2>${ordersTable(srOrders())}</section>`}
-function submitOrder(){let p=db.products.find(x=>x.id==v("op")),qty=+v("oq"),price=+v("oprice")||p.sell,c=+v("ocash"),total=qty*price;if(price<p.lock)return alert("লক দাম "+cash(p.lock)+"। এর নিচে অর্ডার নেওয়া যাবে না।");if(qty<1||qty>p.stock||c<0||c>total)return alert("স্টক, পরিমাণ বা নগদ জমা যাচাই করুন।");p.stock-=qty;db.orders.push({id:Date.now(),customerId:+v("oc"),sr:isOwner()?"মালিক":role(),items:[{productId:p.id,name:p.name,qty,price,buy:p.buy}],total,cash:c,due:total-c,status:"অপেক্ষমাণ",date:new Date().toLocaleDateString("bn-BD")});save();alert("অর্ডার জমা হয়েছে এবং স্টক কমেছে।");render()}
-function ordersTable(list){if(!list.length)return `<p class="muted">কোনো অর্ডার নেই।</p>`;return `<div class="tablewrap"><table><tr><th>অর্ডার</th><th>তারিখ</th><th>SR</th><th>কাস্টমার</th><th>মোট</th><th>নগদ</th><th>বাকি</th><th>অবস্থা</th><th class="noprint">কাজ</th></tr>${list.map(o=>{let c=db.customers.find(x=>x.id===o.customerId);return `<tr><td>#${String(o.id).slice(-5)}</td><td>${o.date}</td><td>${o.sr}</td><td>${c?.name||"—"}</td><td>${cash(o.total)}</td><td>${cash(o.cash)}</td><td>${cash(o.due)}</td><td><span class="pill ${o.status==="ডেলিভারি সম্পন্ন"?"good":o.status==="বাতিল"?"bad":""}">${o.status}</span></td><td class="noprint">${isOwner()&&o.status==="অপেক্ষমাণ"?`<button onclick="approve(${o.id})">অনুমোদন</button> <button class="danger" onclick="cancelOrder(${o.id})">বাতিল</button>`:""} ${isOwner()&&o.status==="অনুমোদিত"?`<button onclick="deliver(${o.id})">ডেলিভারি</button>`:""} <button class="secondary" onclick="printOrder(${o.id})">প্রিন্ট</button></td></tr>`}).join("")}</table></div>`}
-function approvals(){return `<section class="panel"><h2>অপেক্ষমাণ অর্ডার</h2>${ordersTable(db.orders.filter(o=>o.status==="অপেক্ষমাণ"))}</section><section class="panel"><h2>অন্যান্য অর্ডার</h2>${ordersTable(db.orders.filter(o=>o.status!=="অপেক্ষমাণ"))}</section>`}
-function approve(id){let o=db.orders.find(x=>x.id===id);if(o.status!=="অপেক্ষমাণ")return;o.status="অনুমোদিত";save();render()}
-function cancelOrder(id){let o=db.orders.find(x=>x.id===id);if(!["অপেক্ষমাণ","অনুমোদিত"].includes(o.status))return alert("ডেলিভারির পর বাতিল নয়; রিটার্ন ব্যবহার করুন।");o.items.forEach(i=>{let p=db.products.find(x=>x.id===i.productId);p.stock+=i.qty});o.status="বাতিল";save();render()}
-function deliver(id){let o=db.orders.find(x=>x.id===id);if(o.status!=="অনুমোদিত")return;o.status="ডেলিভারি সম্পন্ন";save();render()}
-function addCustomer(){let name=v("cn");if(!name)return alert("দোকানের নাম লিখুন");db.customers.push({id:Date.now(),name,phone:v("ct"),address:v("ca")});save();render()}
-function balance(sr,cid){let sales=db.orders.filter(o=>o.sr===sr&&o.customerId===cid&&o.status==="ডেলিভারি সম্পন্ন").reduce((s,o)=>s+o.due,0);let paid=db.payments.filter(p=>p.sr===sr&&p.customerId===cid).reduce((s,p)=>s+p.amount,0);return sales-paid}
-function customers(){let rows=db.customers.flatMap(c=>{let srs=[...new Set(db.orders.filter(o=>o.customerId===c.id&&o.status==="ডেলিভারি সম্পন্ন").map(o=>o.sr))];if(!srs.length)srs=[isOwner()?"মালিক":role()];return srs.filter(s=>isOwner()||s===role()).map(s=>`<tr><td>${c.name}<br><small>${c.phone||""} ${c.address||""}</small></td><td>${s}</td><td>${cash(balance(s,c.id))}</td><td class="noprint">${isOwner()?`<button class="secondary" onclick="payment(${c.id},'${s}')">পেমেন্ট নিন</button>`:""}</td></tr>`)}).join("");return `${isOwner()?`<section class="panel"><h2>নতুন কাস্টমার</h2><div class="form"><label>দোকানের নাম<input id="cn"></label><label>মোবাইল<input id="ct"></label><label>ঠিকানা<input id="ca"></label></div><p><button onclick="addCustomer()">কাস্টমার যোগ</button></p></section>`:""}<section class="panel"><h2>কাস্টমার ও SR-ভিত্তিক বাকি</h2><div class="tablewrap"><table><tr><th>দোকান</th><th>SR</th><th>বাকি</th><th class="noprint">কাজ</th></tr>${rows||"<tr><td colspan=4>এখনো বাকি/বিক্রির তথ্য নেই</td></tr>"}</table></div><div class="notice">একই দোকানের একাধিক SR-এর লেজার আলাদা রাখা হয়। মালিক সব দেখতে পারবেন; SR শুধু নিজের লেজার দেখবে।</div></section>`}
-function payment(cid,sr){let amount=+prompt("জমা টাকার পরিমাণ লিখুন");if(!(amount>0))return;db.payments.push({id:Date.now(),customerId:cid,sr,amount,date:new Date().toLocaleDateString("bn-BD")});save();render()}
-function returns(){return `<section class="panel"><h2>পণ্য রিটার্ন এন্ট্রি</h2><div class="form"><label>ডেলিভারি অর্ডার<select id="ro">${delivered().map(o=>`<option value="${o.id}">#${String(o.id).slice(-5)} — ${db.customers.find(c=>c.id===o.customerId)?.name} — ${o.sr}</option>`).join("")}</select></label><label>পণ্য<select id="rp">${db.products.map(p=>`<option value="${p.id}">${p.name}</option>`).join("")}</select></label><label>পরিমাণ<input id="rq" type="number" min="1" value="1"></label><label>অবস্থা<select id="rcondition"><option value="good">ভালো</option><option value="bad">নষ্ট</option></select></label><label>কারণ<input id="reason"></label></div><p><button onclick="addReturn()">রিটার্ন সংরক্ষণ</button></p></section><section class="panel"><h2>রিটার্ন তালিকা</h2>${db.returns.length?`<div class="tablewrap"><table><tr><th>অর্ডার</th><th>পণ্য</th><th>পরিমাণ</th><th>অবস্থা</th><th>কারণ</th></tr>${db.returns.map(r=>`<tr><td>#${String(r.orderId).slice(-5)}</td><td>${r.name}</td><td>${r.qty}</td><td>${r.condition==="good"?"ভালো":"নষ্ট"}</td><td>${r.reason}</td></tr>`).join("")}</table></div>`:"কোনো রিটার্ন নেই"}</section>`}
-function addReturn(){let o=db.orders.find(x=>x.id==v("ro")),p=db.products.find(x=>x.id==v("rp")),qty=+v("rq");if(!o||!p||qty<1)return alert("তথ্য যাচাই করুন");let item=o.items.find(i=>i.productId===p.id);if(!item||qty>item.qty)return alert("এই অর্ডারে ওই পরিমাণ পণ্য নেই");if(v("rcondition")==="good")p.stock+=qty;else p.bad+=qty;db.returns.push({id:Date.now(),orderId:o.id,name:p.name,qty,condition:v("rcondition"),reason:v("reason")});save();render()}
-function reports(){let mode=v("reportType")||"sales",sr=v("reportSR")||"সব SR";let orders=delivered().filter(o=>sr==="সব SR"||o.sr===sr);let sales=orders.reduce((a,o)=>a+o.total,0),cost=orders.reduce((a,o)=>a+o.items.reduce((x,i)=>x+i.buy*i.qty,0),0),due=orders.reduce((a,o)=>a+o.due,0),paid=orders.reduce((a,o)=>a+o.cash,0)+db.payments.filter(p=>(sr==="সব SR"||p.sr===sr)).reduce((a,p)=>a+p.amount,0),outstanding=orders.reduce((a,o)=>a+o.due,0)-db.payments.filter(p=>(sr==="সব SR"||p.sr===sr)).reduce((a,p)=>a+p.amount,0);let srs=[...new Set([...db.orders.map(o=>o.sr),...db.payments.map(p=>p.sr)])];let rows=srs.filter(x=>sr==="সব SR"||x===sr).map(x=>{let os=delivered().filter(o=>o.sr===x),ss=os.reduce((a,o)=>a+o.total,0),dd=os.reduce((a,o)=>a+o.due,0),pp=os.reduce((a,o)=>a+o.cash,0)+db.payments.filter(p=>p.sr===x).reduce((a,p)=>a+p.amount,0);return `<tr><td>${x}</td><td>${cash(ss)}</td><td>${cash(pp)}</td><td>${cash(dd-db.payments.filter(p=>p.sr===x).reduce((a,p)=>a+p.amount,0))}</td><td>${os.length}</td></tr>`}).join("");let content=mode==="sales"?`<h2>বিক্রয় হিসাব</h2><div class="grid"><div class="card metric"><small>মোট বিক্রয়</small><strong>${cash(sales)}</strong></div><div class="card metric"><small>নগদ আদায়</small><strong>${cash(paid)}</strong></div><div class="card metric"><small>বিক্রিত পণ্যের ক্রয়মূল্য</small><strong>${cash(cost)}</strong></div><div class="card metric"><small>গ্রস লাভ</small><strong>${cash(sales-cost)}</strong></div></div>`:mode==="due"?`<h2>বাকির হিসাব</h2><div class="grid"><div class="card metric"><small>বিক্রির সময় বাকি</small><strong>${cash(due)}</strong></div><div class="card metric"><small>মোট জমা (নগদসহ)</small><strong>${cash(paid)}</strong></div><div class="card metric"><small>বর্তমান অবশিষ্ট বাকি</small><strong>${cash(outstanding)}</strong></div></div>`:`<h2>SR অনুযায়ী হিসাব</h2><div class="tablewrap"><table><tr><th>SR</th><th>মোট বিক্রয়</th><th>মোট জমা</th><th>অবশিষ্ট বাকি</th><th>ডেলিভারি অর্ডার</th></tr>${rows||'<tr><td colspan="5">তথ্য নেই</td></tr>'}</table></div>`;return `<section class="panel"><h2>আলাদা রিপোর্ট</h2><div class="form noprint"><label>রিপোর্টের ধরন<select id="reportType" onchange="render()"><option value="sales" ${mode==="sales"?"selected":""}>বিক্রয় হিসাব</option><option value="due" ${mode==="due"?"selected":""}>বাকির হিসাব</option><option value="sr" ${mode==="sr"?"selected":""}>SR অনুযায়ী হিসাব</option></select></label><label>SR নির্বাচন<select id="reportSR" onchange="render()"><option>সব SR</option>${srs.map(x=>`<option ${sr===x?"selected":""}>${x}</option>`).join("")}</select></label></div><div id="reportPrintArea">${content}<p>রিপোর্ট: ${mode==="sales"?"বিক্রয় হিসাব":mode==="due"?"বাকির হিসাব":"SR অনুযায়ী হিসাব"} | SR: ${sr}</p><p class="muted">গ্রস লাভ থেকে পরিবহন, বেতন, ভাড়া ও অন্যান্য খরচ বাদ দেওয়া হয়নি।</p></div><div class="row noprint"><button onclick="printReport()">এই রিপোর্ট প্রিন্ট / PDF</button><button class="secondary" onclick="downloadCSV()">স্টক CSV ডাউনলোড</button></div></section>`}
-function printReport(){let area=document.getElementById('reportPrintArea');if(!area)return;let w=window.open('','_blank');w.document.write(`<html lang="bn"><meta charset="utf-8"><title>রিপোর্ট</title><body style="font-family:Arial,sans-serif;padding:24px"><h2>Dealer Management System</h2><p><b>রিপোর্ট তৈরির তারিখ ও সময়:</b> ${reportDateTime()} (বাংলাদেশ সময়)</p><hr>${area.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
-function downloadCSV(){let lines=[["পণ্য","ক্যাটাগরি","স্টক পিস","নষ্ট পিস","কেনা দাম","লক দাম","বিক্রি দাম"],...db.products.map(p=>[p.name,p.cat,p.stock,p.bad,p.buy,p.lock,p.sell])];let csv="\ufeff"+lines.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="dealer-stock-report.csv";a.click();URL.revokeObjectURL(a.href)}
-function printOrder(id){let o=db.orders.find(x=>x.id===id),c=db.customers.find(x=>x.id===o.customerId),w=window.open("","_blank");w.document.write(`<html lang="bn"><meta charset="utf-8"><title>Invoice</title><body style="font-family:Arial;padding:24px"><h2>Dealer Management System</h2><h3>অর্ডার / ডেলিভারি চালান #${o.id}</h3><p>কাস্টমার: ${c?.name||""} | SR: ${o.sr} | অর্ডারের তারিখ: ${o.date}</p><p><b>প্রিন্টের তারিখ ও সময়:</b> ${reportDateTime()} (বাংলাদেশ সময়)</p><table border="1" cellpadding="8" cellspacing="0"><tr><th>পণ্য</th><th>পরিমাণ</th><th>দর</th><th>মোট</th></tr>${o.items.map(i=>`<tr><td>${i.name}</td><td>${i.qty}</td><td>${cash(i.price)}</td><td>${cash(i.qty*i.price)}</td></tr>`).join("")}</table><h3>মোট: ${cash(o.total)} | নগদ: ${cash(o.cash)} | বাকি: ${cash(o.due)}</h3><p>অবস্থা: ${o.status}</p><script>window.print()<\/script></body></html>`);w.document.close()}
-render();
-</script></body></html>
+(() => {
+const SUPABASE_URL = "https://iukwvdwubnhlypygzbxz.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_8DgfYM21Mz4ZCNg8BsdNcQ_YlJMrcMB";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let currentUser=null, profile=null, products=[], customers=[], orders=[];
+const $ = id => document.getElementById(id);
+const bn = n => Number(n||0).toLocaleString("bn-BD",{maximumFractionDigits:2});
+const msg = (s, bad=false) => { $("notice").textContent=s; $("notice").style.background=bad?"#fff0f0":"#eef6ff"; };
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function showTab(id){
+ document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));
+ $(id).classList.remove("hidden");
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+function loginView(on){
+ $("login").classList.toggle("hidden",on); $("app").classList.toggle("hidden",!on);
+}
+async function signIn(){
+ $("loginMsg").textContent="লগইন হচ্ছে...";
+ const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ if(error){$("loginMsg").textContent="লগইন হয়নি: "+error.message;return;}
+ $("password").value="";
+ await startApp();
+}
+async function startApp(){
+ const {data:{user}}=await db.auth.getUser();
+ if(!user){loginView(false);return;}
+ currentUser=user;
+ const {data:p,error}=await db.from("profiles").select("id,full_name,role,is_active").eq("id",user.id).maybeSingle();
+ if(error||!p||!p.is_active){await db.auth.signOut();loginView(false);$("loginMsg").textContent="এই অ্যাকাউন্টের সক্রিয় প্রোফাইল পাওয়া যায়নি।";return;}
+ profile=p; loginView(true);
+ $("welcome").textContent=(p.full_name||user.email)+" — "+(p.role==="owner"?"Owner":"SR");
+ $("userbar").textContent=user.email;
+ await loadAll();
+}
+async function loadAll(){
+ msg("ডেটা লোড হচ্ছে...");
+ const [pr,cu,or]=await Promise.all([
+  db.from("products").select("id,name,purchase_price,minimum_sale_price,sale_price,stock_qty,category_id").order("name"),
+  db.from("customers").select("id,shop_name,phone,address,assigned_sr_id").order("shop_name"),
+  db.from("orders").select("id,sr_id,customer_id,status,payment_type,total_amount,created_at").order("created_at",{ascending:false}).limit(150)
+ ]);
+ if(pr.error||cu.error||or.error){msg("ডেটা লোডে সমস্যা: "+(pr.error||cu.error||or.error).message,true);return;}
+ products=pr.data||[];customers=cu.data||[];orders=or.data||[];
+ renderProducts();renderCustomers();renderOrders();renderOrderForm();
+ $("countProducts").textContent=bn(products.length);$("countCustomers").textContent=bn(customers.length);$("countOrders").textContent=bn(orders.length);
+ msg("ডেটা আপডেট হয়েছে।");
+}
+function renderProducts(){
+ if(!products.length){$("productList").textContent="কোনো পণ্য পাওয়া যায়নি।";return;}
+ $("productList").innerHTML="<div style='overflow:auto'><table><thead><tr><th>পণ্য</th><th>ক্রয়</th><th>সর্বনিম্ন বিক্রয়</th><th>বিক্রয়</th><th>স্টক</th></tr></thead><tbody>"+
+ products.map(p=>`<tr><td>${esc(p.name)}</td><td>৳${bn(p.purchase_price)}</td><td>৳${bn(p.minimum_sale_price)}</td><td>৳${bn(p.sale_price)}</td><td>${bn(p.stock_qty)}</td></tr>`).join("")+"</tbody></table></div>";
+}
+function renderCustomers(){
+ if(!customers.length){$("customerList").textContent="কোনো কাস্টমার পাওয়া যায়নি।";return;}
+ $("customerList").innerHTML="<div style='overflow:auto'><table><thead><tr><th>দোকানের নাম</th><th>ফোন</th><th>ঠিকানা</th></tr></thead><tbody>"+
+ customers.map(c=>`<tr><td>${esc(c.shop_name)}</td><td>${esc(c.phone||"-")}</td><td>${esc(c.address||"-")}</td></tr>`).join("")+"</tbody></table></div>";
+}
+function renderOrderForm(){
+ $("orderCustomer").innerHTML=customers.map(c=>`<option value="${c.id}">${esc(c.shop_name)}${c.phone?" — "+esc(c.phone):""}</option>`).join("");
+ $("orderLines").innerHTML="";addLine();
+}
+function addLine(){
+ const wrap=document.createElement("div");wrap.className="grid card";
+ wrap.innerHTML=`<div><label>পণ্য</label><select class="line-product">${products.map(p=>`<option value="${p.id}">${esc(p.name)} — স্টক ${bn(p.stock_qty)}</option>`).join("")}</select></div>
+ <div><label>পরিমাণ</label><input class="line-qty" type="number" min="0.01" step="0.01" value="1"></div>
+ <div><label>একক বিক্রয় মূল্য (৳)</label><input class="line-price" type="number" min="0" step="0.01" value="${products[0]?.sale_price||0}"></div>
+ <div><label>&nbsp;</label><button class="danger remove-line" type="button">লাইন বাদ</button></div>`;
+ const sel=wrap.querySelector(".line-product");
+ sel.addEventListener("change",()=>{const p=products.find(x=>x.id===sel.value);wrap.querySelector(".line-price").value=p?.sale_price||0;});
+ wrap.querySelector(".remove-line").addEventListener("click",()=>{if($("orderLines").children.length>1)wrap.remove();});
+ $("orderLines").appendChild(wrap);
+}
+async function submitOrder(){
+ const customerId=$("orderCustomer").value;
+ if(!customerId){msg("আগে কাস্টমার যোগ/নির্বাচন করতে হবে।",true);return;}
+ const items=[...document.querySelectorAll("#orderLines .grid")].map(row=>({
+  product_id:row.querySelector(".line-product").value,
+  quantity:Number(row.querySelector(".line-qty").value),
+  unit_price:Number(row.querySelector(".line-price").value)
+ }));
+ if(!items.length||items.some(x=>!x.product_id||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isFinite(x.unit_price)||x.unit_price<0)){msg("পণ্য, পরিমাণ ও মূল্য ঠিকভাবে পূরণ করো।",true);return;}
+ $("submitOrderBtn").disabled=true;
+ const {data,error}=await db.rpc("create_dealer_order",{p_customer_id:customerId,p_payment_type:$("paymentType").value,p_items:items});
+ $("submitOrderBtn").disabled=false;
+ if(error){msg("অর্ডার জমা হয়নি: "+error.message,true);return;}
+ msg("অর্ডার জমা হয়েছে। অর্ডার নম্বর: "+data);
+ await loadAll();showTab("orders");
+}
+function dateText(s){try{return new Date(s).toLocaleString("bn-BD");}catch{return s;}}
+function renderOrders(){
+ if(!orders.length){$("orderList").textContent="এখনো কোনো অর্ডার নেই।";return;}
+ $("orderList").innerHTML=orders.map(o=>{
+  const c=customers.find(x=>x.id===o.customer_id);
+  let buttons="";
+  if(profile.role==="owner"&&o.status==="pending")buttons+=`<button data-act="approve" data-id="${o.id}">অনুমোদন</button>`;
+  if(o.status==="pending")buttons+=`<button class="danger" data-act="cancel" data-id="${o.id}">বাতিল</button>`;
+  if(profile.role==="owner"&&o.status==="approved")buttons+=`<button data-act="deliver" data-id="${o.id}">ডেলিভারি সম্পন্ন</button>`;
+  return `<div class="card"><strong>${esc(c?.shop_name||"কাস্টমার")}</strong><div class="muted">${dateText(o.created_at)}</div>
+  <p>মোট: ৳${bn(o.total_amount)} | ${o.payment_type==="cash"?"নগদ":"বাকি"} | অবস্থা: ${esc(o.status)}</p><div class="actions">${buttons}</div></div>`;
+ }).join("");
+}
+$("orderList").addEventListener("click",async e=>{
+ const b=e.target.closest("button[data-act]");if(!b)return;
+ b.disabled=true;let result;
+ if(b.dataset.act==="approve")result=await db.rpc("approve_dealer_order",{p_order_id:b.dataset.id});
+ if(b.dataset.act==="cancel")result=await db.rpc("cancel_dealer_order",{p_order_id:b.dataset.id});
+ if(b.dataset.act==="deliver")result=await db.rpc("deliver_dealer_order",{p_order_id:b.dataset.id});
+ b.disabled=false;
+ if(result?.error){msg("কাজটি হয়নি: "+result.error.message,true);return;}
+ msg("কাজ সম্পন্ন হয়েছে।");await loadAll();
+});
+$("loginBtn").addEventListener("click",signIn);
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")signIn();});
+$("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();profile=null;currentUser=null;loginView(false);});
+$("refreshBtn").addEventListener("click",loadAll);
+$("addLineBtn").addEventListener("click",addLine);
+$("submitOrderBtn").addEventListener("click",submitOrder);
+db.auth.onAuthStateChange((_event,session)=>{if(!session){loginView(false);}});
+startApp().catch(e=>{loginView(false);$("loginMsg").textContent=e.message;});
+})();
+</script>
+</body>
+</html>
