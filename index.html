@@ -1,197 +1,339 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dealer Management System</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#172033;font-family:system-ui,"Noto Sans Bengali",sans-serif}
-header{background:#102a43;color:white;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-h1{font-size:20px;margin:0}main{max-width:1100px;margin:18px auto;padding:0 12px}
-.card{background:white;border:1px solid #e1e8f0;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #102a430a}
-input,select,button{font:inherit;padding:10px;border:1px solid #ccd6e0;border-radius:8px;width:100%;margin:5px 0}
-button{background:#1769aa;color:white;border:0;font-weight:600;cursor:pointer}button.secondary{background:#e8eef5;color:#172033}button.danger{background:#b42318}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
-.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.tabs button{width:auto;margin:0}
-table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px;border-bottom:1px solid #e6ebf0;text-align:left}
-.muted{color:#667085;font-size:13px}.hidden{display:none}.status{padding:10px;border-radius:8px;background:#eef6ff;margin:10px 0}
-.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{width:auto}
-@media(max-width:600px){table{font-size:12px}th,td{padding:7px}}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5fa;color:#172033;font-family:system-ui,"Noto Sans Bengali",sans-serif}
+header{background:#102a43;color:white;padding:17px}
+header h2{margin:0;font-size:21px}
+header p{margin:5px 0 0;font-size:13px;color:#d7e5f3}
+main{max-width:1100px;margin:auto;padding:14px}
+.card{background:white;border-radius:12px;padding:15px;margin:12px 0;box-shadow:0 2px 9px #0000000c}
+h3{margin:0 0 12px;font-size:17px}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #d4dce7;border-radius:8px;font-size:15px}
+button{background:#1264b0;color:white;border:0;font-weight:600;cursor:pointer}
+button.secondary{background:#526477}
+button.danger{background:#bd3030}
+button.green{background:#16834b}
+button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.stat{background:#edf5ff;padding:13px;border-radius:10px}
+.stat b{display:block;font-size:21px;margin-top:5px}
+small,.muted{color:#687789}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 6px;border-bottom:1px solid #e7ebf0;text-align:left}
+.tablewrap{overflow-x:auto}
+.hidden{display:none!important}
+.msg{padding:10px;border-radius:8px;background:#fff2d9;color:#805500;margin:8px 0;white-space:pre-wrap}
+.pill{padding:4px 8px;border-radius:20px;background:#edf2f7;font-size:12px}
+.actions{display:flex;gap:5px;flex-wrap:wrap}
+.actions button{width:auto;padding:8px 10px;font-size:12px}
 </style>
 </head>
 <body>
-<header><h1>ডিলার ম্যানেজমেন্ট সিস্টেম</h1><div id="userbar" class="muted" style="color:#dce8f3"></div></header>
+<header>
+<h2>ডিলার ম্যানেজমেন্ট সিস্টেম</h2>
+<p>বিক্রি • স্টক • অর্ডার • হিসাব</p>
+</header>
+
 <main>
-<section id="login" class="card">
-<h2>লগইন</h2>
-<p class="muted">তোমার Supabase Auth-এ তৈরি করা ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করো।</p>
-<input id="email" type="email" placeholder="ইমেইল" autocomplete="username">
-<input id="password" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password">
-<button id="loginBtn">লগইন করো</button>
-<div id="loginMsg" class="muted"></div>
+<section id="loginBox" class="card">
+<h3>অ্যাকাউন্টে লগইন</h3>
+<input id="email" type="email" placeholder="ইমেইল">
+<input id="password" type="password" placeholder="পাসওয়ার্ড">
+<button id="loginBtn" onclick="signIn()">লগইন করুন</button>
+<div id="loginMsg" class="msg hidden"></div>
 </section>
 
 <section id="app" class="hidden">
 <div class="card">
-<div class="actions"><strong id="welcome"></strong><button class="secondary" id="refreshBtn">রিফ্রেশ</button><button class="danger" id="logoutBtn">লগআউট</button></div>
-<div id="notice" class="status">ডেটা লোড হচ্ছে...</div>
+<div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+<div>
+<b id="welcome">স্বাগতম</b>
+<div class="muted" id="userbar"></div>
 </div>
-<div class="tabs">
-<button data-tab="dashboard">ড্যাশবোর্ড</button>
-<button data-tab="products">পণ্য ও স্টক</button>
-<button data-tab="customers">কাস্টমার</button>
-<button data-tab="neworder">নতুন অর্ডার</button>
-<button data-tab="orders">অর্ডার</button>
+<button class="secondary" style="width:auto" onclick="signOut()">লগআউট</button>
+</div>
 </div>
 
-<section id="dashboard" class="tab card">
-<h2>ড্যাশবোর্ড</h2><div class="grid">
-<div class="card"><div class="muted">মোট পণ্য</div><h2 id="countProducts">০</h2></div>
-<div class="card"><div class="muted">মোট কাস্টমার</div><h2 id="countCustomers">০</h2></div>
-<div class="card"><div class="muted">দেখানো অর্ডার</div><h2 id="countOrders">০</h2></div>
+<div class="grid">
+<div class="stat">মোট পণ্য<b id="productCount">০</b></div>
+<div class="stat">মোট কাস্টমার<b id="customerCount">০</b></div>
+<div class="stat">মোট অর্ডার<b id="orderCount">০</b></div>
+<div class="stat">মোট স্টক<b id="stockCount">০</b></div>
 </div>
-<p class="muted">এই ড্যাশবোর্ডে লগইন করা ব্যবহারকারীর অনুমোদিত ডেটাই দেখানো হবে।</p>
+
+<div class="card">
+<div class="actions">
+<button onclick="showTab('orders')">অর্ডার</button>
+<button class="secondary" onclick="showTab('products')">পণ্য ও স্টক</button>
+<button class="secondary" onclick="showTab('customers')">কাস্টমার</button>
+<button class="secondary" onclick="showTab('ledger')">বাকি হিসাব</button>
+<button class="secondary" onclick="loadAll()">রিফ্রেশ</button>
+</div>
+</div>
+
+<section id="ordersTab">
+<div class="card" id="newOrderBox">
+<h3>নতুন অর্ডার তৈরি</h3>
+<label>কাস্টমার নির্বাচন</label>
+<select id="customerSelect"></select>
+<label>পেমেন্টের ধরন</label>
+<select id="paymentType">
+<option value="credit">বাকি</option>
+<option value="cash">নগদ</option>
+</select>
+<label>পণ্য নির্বাচন</label>
+<select id="productSelect" onchange="updatePrice()"></select>
+<label>পরিমাণ</label>
+<input id="quantity" type="number" min="0.01" step="0.01" placeholder="পরিমাণ">
+<label>বিক্রয় মূল্য (প্রতি পিস)</label>
+<input id="unitPrice" type="number" min="0" step="0.01" placeholder="বিক্রয় মূল্য">
+<button onclick="addItem()">তালিকায় যোগ করুন</button>
+<div id="cartList"></div>
+<h3>সর্বমোট: ৳ <span id="cartTotal">0.00</span></h3>
+<button class="green" onclick="submitOrder()">অর্ডার জমা দিন</button>
+<div id="orderMsg" class="msg hidden"></div>
+</div>
+
+<div class="card">
+<h3>অর্ডারের তালিকা</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>তারিখ</th><th>কাস্টমার</th><th>টাকা</th><th>অবস্থা</th><th>কাজ</th></tr></thead>
+<tbody id="ordersBody"></tbody>
+</table></div>
+</div>
 </section>
 
-<section id="products" class="tab card hidden"><h2>পণ্য ও স্টক</h2><div id="productList">লোড হচ্ছে...</div></section>
-<section id="customers" class="tab card hidden"><h2>কাস্টমার</h2><div id="customerList">লোড হচ্ছে...</div></section>
-
-<section id="neworder" class="tab card hidden">
-<h2>নতুন অর্ডার</h2>
-<label>কাস্টমার</label><select id="orderCustomer"></select>
-<label>পেমেন্ট ধরন</label><select id="paymentType"><option value="credit">বাকি</option><option value="cash">নগদ</option></select>
-<div id="orderLines"></div>
-<button class="secondary" id="addLineBtn">আরেকটি পণ্য যোগ করো</button>
-<button id="submitOrderBtn">অর্ডার জমা দাও</button>
-<p class="muted">অর্ডার জমা হলে ডাটাবেসের create_dealer_order ফাংশন স্টক একবারে কমাবে এবং মূল্য/স্টক যাচাই করবে।</p>
+<section id="productsTab" class="hidden">
+<div class="card">
+<h3>পণ্য ও স্টক</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>পণ্যের নাম</th><th>ক্রয় মূল্য</th><th>সর্বনিম্ন বিক্রি</th><th>বিক্রয় মূল্য</th><th>স্টক</th></tr></thead>
+<tbody id="productsBody"></tbody>
+</table></div>
+</div>
 </section>
 
-<section id="orders" class="tab card hidden"><h2>অর্ডার তালিকা</h2><div id="orderList">লোড হচ্ছে...</div></section>
+<section id="customersTab" class="hidden">
+<div class="card">
+<h3>কাস্টমার তালিকা</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>দোকানের নাম</th><th>ফোন</th><th>ঠিকানা</th></tr></thead>
+<tbody id="customersBody"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="ledgerTab" class="hidden">
+<div class="card">
+<h3>বাকি হিসাব</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>তারিখ</th><th>কাস্টমার ID</th><th>ধরন</th><th>টাকা</th><th>বিবরণ</th></tr></thead>
+<tbody id="ledgerBody"></tbody>
+</table></div>
+</div>
+</section>
 </section>
 </main>
+
 <script>
-(() => {
 const SUPABASE_URL = "https://iukwvdwubnhlypygzbxz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_8DgfYM21Mz4ZCNg8BsdNcQ_YlJMrcMB";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-let currentUser=null, profile=null, products=[], customers=[], orders=[];
-const $ = id => document.getElementById(id);
-const bn = n => Number(n||0).toLocaleString("bn-BD",{maximumFractionDigits:2});
-const msg = (s, bad=false) => { $("notice").textContent=s; $("notice").style.background=bad?"#fff0f0":"#eef6ff"; };
-const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function showTab(id){
- document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));
- $(id).classList.remove("hidden");
-}
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
-function loginView(on){
- $("login").classList.toggle("hidden",on); $("app").classList.toggle("hidden",!on);
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
+let currentUser=null, profile=null;
+let products=[], customers=[], orders=[], ledger=[];
+let cart=[];
+
+const $=id=>document.getElementById(id);
+const money=n=>"৳ "+Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
+const dateText=d=>d?new Date(d).toLocaleString("bn-BD"):"—";
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function message(id,text){$(id).textContent=text;$(id).classList.remove("hidden")}
+function clearMessage(id){$(id).textContent="";$(id).classList.add("hidden")}
+
+function loginView(show){
+$("loginBox").classList.toggle("hidden",show);
+$("app").classList.toggle("hidden",!show);
 }
 async function signIn(){
- $("loginMsg").textContent="লগইন হচ্ছে...";
- const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
- if(error){$("loginMsg").textContent="লগইন হয়নি: "+error.message;return;}
- $("password").value="";
- await startApp();
+clearMessage("loginMsg");
+$("loginBtn").disabled=true;
+try{
+const {error}=await db.auth.signInWithPassword({
+email:$("email").value.trim(),
+password:$("password").value
+});
+if(error) throw error;
+await startApp();
+}catch(e){message("loginMsg","লগইন সমস্যা: "+e.message)}
+finally{$("loginBtn").disabled=false}
+}
+async function signOut(){
+await db.auth.signOut();
+profile=null;currentUser=null;
+loginView(false);
 }
 async function startApp(){
- const {data:{user}}=await db.auth.getUser();
- if(!user){loginView(false);return;}
- currentUser=user;
- const {data:p,error}=await db.from("profiles").select("id,full_name,role,is_active").eq("id",user.id).maybeSingle();
- if(error||!p||!p.is_active){await db.auth.signOut();loginView(false);$("loginMsg").textContent="এই অ্যাকাউন্টের সক্রিয় প্রোফাইল পাওয়া যায়নি।";return;}
- profile=p; loginView(true);
- $("welcome").textContent=(p.full_name||user.email)+" — "+(p.role==="owner"?"Owner":"SR");
- $("userbar").textContent=user.email;
- await loadAll();
+const {data:{user}}=await db.auth.getUser();
+if(!user){loginView(false);return}
+currentUser=user;
+const {data:p,error}=await db.from("profiles")
+.select("id,full_name,role,is_active")
+.eq("id",user.id).maybeSingle();
+
+if(error||!p||!p.is_active){
+loginView(false);
+message("loginMsg",error
+?"Database Error: "+error.message
+:!p
+?"Profile পাওয়া যায়নি। User ID: "+user.id
+:"Profile নিষ্ক্রিয়।");
+return;
+}
+profile=p;
+loginView(true);
+$("welcome").textContent=(p.full_name||"ব্যবহারকারী")+" — "+p.role.toUpperCase();
+$("userbar").textContent=user.email;
+await loadAll();
 }
 async function loadAll(){
- msg("ডেটা লোড হচ্ছে...");
- const [pr,cu,or]=await Promise.all([
-  db.from("products").select("id,name,purchase_price,minimum_sale_price,sale_price,stock_qty,category_id").order("name"),
-  db.from("customers").select("id,shop_name,phone,address,assigned_sr_id").order("shop_name"),
-  db.from("orders").select("id,sr_id,customer_id,status,payment_type,total_amount,created_at").order("created_at",{ascending:false}).limit(150)
- ]);
- if(pr.error||cu.error||or.error){msg("ডেটা লোডে সমস্যা: "+(pr.error||cu.error||or.error).message,true);return;}
- products=pr.data||[];customers=cu.data||[];orders=or.data||[];
- renderProducts();renderCustomers();renderOrders();renderOrderForm();
- $("countProducts").textContent=bn(products.length);$("countCustomers").textContent=bn(customers.length);$("countOrders").textContent=bn(orders.length);
- msg("ডেটা আপডেট হয়েছে।");
+try{
+const results=await Promise.all([
+db.from("products").select("*").order("name"),
+db.from("customers").select("*").order("shop_name"),
+db.from("orders").select("*").order("created_at",{ascending:false}),
+db.from("ledger").select("*").order("created_at",{ascending:false})
+]);
+for(const r of results){if(r.error)throw r.error}
+products=results[0].data||[];
+customers=results[1].data||[];
+orders=results[2].data||[];
+ledger=results[3].data||[];
+renderAll();
+}catch(e){alert("ডেটা লোড হয়নি: "+e.message)}
 }
-function renderProducts(){
- if(!products.length){$("productList").textContent="কোনো পণ্য পাওয়া যায়নি।";return;}
- $("productList").innerHTML="<div style='overflow:auto'><table><thead><tr><th>পণ্য</th><th>ক্রয়</th><th>সর্বনিম্ন বিক্রয়</th><th>বিক্রয়</th><th>স্টক</th></tr></thead><tbody>"+
- products.map(p=>`<tr><td>${esc(p.name)}</td><td>৳${bn(p.purchase_price)}</td><td>৳${bn(p.minimum_sale_price)}</td><td>৳${bn(p.sale_price)}</td><td>${bn(p.stock_qty)}</td></tr>`).join("")+"</tbody></table></div>";
+function renderAll(){
+$("productCount").textContent=products.length;
+$("customerCount").textContent=customers.length;
+$("orderCount").textContent=orders.length;
+$("stockCount").textContent=products.reduce((a,p)=>a+Number(p.stock_qty||0),0);
+
+$("productSelect").innerHTML=products.map(p=>
+`<option value="${p.id}">${safe(p.name)} — স্টক ${p.stock_qty}</option>`).join("");
+$("customerSelect").innerHTML=customers.map(c=>
+`<option value="${c.id}">${safe(c.shop_name)}</option>`).join("");
+
+$("productsBody").innerHTML=products.map(p=>`<tr>
+<td>${safe(p.name)}</td><td>${money(p.purchase_price)}</td>
+<td>${money(p.minimum_sale_price)}</td><td>${money(p.sale_price)}</td>
+<td>${p.stock_qty}</td></tr>`).join("");
+
+$("customersBody").innerHTML=customers.map(c=>`<tr>
+<td>${safe(c.shop_name)}</td><td>${safe(c.phone)}</td>
+<td>${safe(c.address)}</td></tr>`).join("");
+
+const status={pending:"অপেক্ষমাণ",approved:"অনুমোদিত",cancelled:"বাতিল",delivered:"ডেলিভারি"};
+$("ordersBody").innerHTML=orders.map(o=>{
+const c=customers.find(x=>x.id===o.customer_id);
+let actions="";
+if(o.status==="pending"){
+if(profile.role==="owner")actions+=`<button class="green" onclick="orderAction('approve_dealer_order','${o.id}')">অনুমোদন</button>`;
+actions+=`<button class="danger" onclick="orderAction('cancel_dealer_order','${o.id}')">বাতিল</button>`;
 }
-function renderCustomers(){
- if(!customers.length){$("customerList").textContent="কোনো কাস্টমার পাওয়া যায়নি।";return;}
- $("customerList").innerHTML="<div style='overflow:auto'><table><thead><tr><th>দোকানের নাম</th><th>ফোন</th><th>ঠিকানা</th></tr></thead><tbody>"+
- customers.map(c=>`<tr><td>${esc(c.shop_name)}</td><td>${esc(c.phone||"-")}</td><td>${esc(c.address||"-")}</td></tr>`).join("")+"</tbody></table></div>";
+if(o.status==="approved"&&profile.role==="owner")
+actions+=`<button onclick="orderAction('deliver_dealer_order','${o.id}')">ডেলিভারি</button>`;
+return `<tr><td>${dateText(o.created_at)}</td>
+<td>${safe(c?.shop_name||"—")}</td><td>${money(o.total_amount)}</td>
+<td><span class="pill">${status[o.status]||o.status}</span></td>
+<td><div class="actions">${actions||"—"}</div></td></tr>`;
+}).join("");
+
+$("ledgerBody").innerHTML=ledger.map(l=>`<tr>
+<td>${dateText(l.created_at)}</td><td>${safe(l.customer_id)}</td>
+<td>${safe(l.entry_type)}</td><td>${money(l.amount)}</td>
+<td>${safe(l.note)}</td></tr>`).join("");
+
+$("newOrderBox").classList.toggle("hidden",false);
+if(profile.role==="sr"){
+// SR-এর জন্য ডেটাবেসে বরাদ্দকৃত কাস্টমারই দেখানো হবে।
 }
-function renderOrderForm(){
- $("orderCustomer").innerHTML=customers.map(c=>`<option value="${c.id}">${esc(c.shop_name)}${c.phone?" — "+esc(c.phone):""}</option>`).join("");
- $("orderLines").innerHTML="";addLine();
+updatePrice();
+renderCart();
 }
-function addLine(){
- const wrap=document.createElement("div");wrap.className="grid card";
- wrap.innerHTML=`<div><label>পণ্য</label><select class="line-product">${products.map(p=>`<option value="${p.id}">${esc(p.name)} — স্টক ${bn(p.stock_qty)}</option>`).join("")}</select></div>
- <div><label>পরিমাণ</label><input class="line-qty" type="number" min="0.01" step="0.01" value="1"></div>
- <div><label>একক বিক্রয় মূল্য (৳)</label><input class="line-price" type="number" min="0" step="0.01" value="${products[0]?.sale_price||0}"></div>
- <div><label>&nbsp;</label><button class="danger remove-line" type="button">লাইন বাদ</button></div>`;
- const sel=wrap.querySelector(".line-product");
- sel.addEventListener("change",()=>{const p=products.find(x=>x.id===sel.value);wrap.querySelector(".line-price").value=p?.sale_price||0;});
- wrap.querySelector(".remove-line").addEventListener("click",()=>{if($("orderLines").children.length>1)wrap.remove();});
- $("orderLines").appendChild(wrap);
+function updatePrice(){
+const p=products.find(x=>x.id===$("productSelect").value);
+if(p)$("unitPrice").value=p.sale_price;
 }
+function addItem(){
+const p=products.find(x=>x.id===$("productSelect").value);
+const qty=Number($("quantity").value);
+const price=Number($("unitPrice").value);
+if(!p)return alert("পণ্য নির্বাচন করুন");
+if(!qty||qty<=0)return alert("সঠিক পরিমাণ লিখুন");
+if(price<p.minimum_sale_price)return alert("সর্বনিম্ন বিক্রয় মূল্য: "+money(p.minimum_sale_price));
+if(price<=0)return alert("সঠিক বিক্রয় মূল্য লিখুন");
+if(qty>Number(p.stock_qty))return alert("পর্যাপ্ত স্টক নেই");
+const old=cart.find(x=>x.product_id===p.id);
+if(old){old.quantity+=qty;old.unit_price=price}
+else cart.push({product_id:p.id,quantity:qty,unit_price:price,name:p.name});
+$("quantity").value="";
+renderCart();
+}
+function renderCart(){
+$("cartList").innerHTML=cart.map((x,i)=>`<div style="padding:8px;border-bottom:1px solid #eee">
+${safe(x.name)} — ${x.quantity} × ${money(x.unit_price)}
+<button class="danger" style="width:auto;padding:5px 9px" onclick="removeItem(${i})">বাদ</button>
+</div>`).join("");
+$("cartTotal").textContent=cart.reduce((a,x)=>a+x.quantity*x.unit_price,0).toFixed(2);
+}
+function removeItem(i){cart.splice(i,1);renderCart()}
 async function submitOrder(){
- const customerId=$("orderCustomer").value;
- if(!customerId){msg("আগে কাস্টমার যোগ/নির্বাচন করতে হবে।",true);return;}
- const items=[...document.querySelectorAll("#orderLines .grid")].map(row=>({
-  product_id:row.querySelector(".line-product").value,
-  quantity:Number(row.querySelector(".line-qty").value),
-  unit_price:Number(row.querySelector(".line-price").value)
- }));
- if(!items.length||items.some(x=>!x.product_id||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isFinite(x.unit_price)||x.unit_price<0)){msg("পণ্য, পরিমাণ ও মূল্য ঠিকভাবে পূরণ করো।",true);return;}
- $("submitOrderBtn").disabled=true;
- const {data,error}=await db.rpc("create_dealer_order",{p_customer_id:customerId,p_payment_type:$("paymentType").value,p_items:items});
- $("submitOrderBtn").disabled=false;
- if(error){msg("অর্ডার জমা হয়নি: "+error.message,true);return;}
- msg("অর্ডার জমা হয়েছে। অর্ডার নম্বর: "+data);
- await loadAll();showTab("orders");
-}
-function dateText(s){try{return new Date(s).toLocaleString("bn-BD");}catch{return s;}}
-function renderOrders(){
- if(!orders.length){$("orderList").textContent="এখনো কোনো অর্ডার নেই।";return;}
- $("orderList").innerHTML=orders.map(o=>{
-  const c=customers.find(x=>x.id===o.customer_id);
-  let buttons="";
-  if(profile.role==="owner"&&o.status==="pending")buttons+=`<button data-act="approve" data-id="${o.id}">অনুমোদন</button>`;
-  if(o.status==="pending")buttons+=`<button class="danger" data-act="cancel" data-id="${o.id}">বাতিল</button>`;
-  if(profile.role==="owner"&&o.status==="approved")buttons+=`<button data-act="deliver" data-id="${o.id}">ডেলিভারি সম্পন্ন</button>`;
-  return `<div class="card"><strong>${esc(c?.shop_name||"কাস্টমার")}</strong><div class="muted">${dateText(o.created_at)}</div>
-  <p>মোট: ৳${bn(o.total_amount)} | ${o.payment_type==="cash"?"নগদ":"বাকি"} | অবস্থা: ${esc(o.status)}</p><div class="actions">${buttons}</div></div>`;
- }).join("");
-}
-$("orderList").addEventListener("click",async e=>{
- const b=e.target.closest("button[data-act]");if(!b)return;
- b.disabled=true;let result;
- if(b.dataset.act==="approve")result=await db.rpc("approve_dealer_order",{p_order_id:b.dataset.id});
- if(b.dataset.act==="cancel")result=await db.rpc("cancel_dealer_order",{p_order_id:b.dataset.id});
- if(b.dataset.act==="deliver")result=await db.rpc("deliver_dealer_order",{p_order_id:b.dataset.id});
- b.disabled=false;
- if(result?.error){msg("কাজটি হয়নি: "+result.error.message,true);return;}
- msg("কাজ সম্পন্ন হয়েছে।");await loadAll();
+clearMessage("orderMsg");
+if(!cart.length)return message("orderMsg","আগে পণ্য তালিকায় যোগ করুন");
+const customer_id=$("customerSelect").value;
+if(!customer_id)return message("orderMsg","কাস্টমার নির্বাচন করুন");
+try{
+const items=cart.map(x=>({product_id:x.product_id,quantity:x.quantity,unit_price:x.unit_price}));
+const {data,error}=await db.rpc("create_dealer_order",{
+p_customer_id:customer_id,
+p_payment_type:$("paymentType").value,
+p_items:items
 });
-$("loginBtn").addEventListener("click",signIn);
-$("password").addEventListener("keydown",e=>{if(e.key==="Enter")signIn();});
-$("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();profile=null;currentUser=null;loginView(false);});
-$("refreshBtn").addEventListener("click",loadAll);
-$("addLineBtn").addEventListener("click",addLine);
-$("submitOrderBtn").addEventListener("click",submitOrder);
-db.auth.onAuthStateChange((_event,session)=>{if(!session){loginView(false);}});
-startApp().catch(e=>{loginView(false);$("loginMsg").textContent=e.message;});
-})();
+if(error)throw error;
+cart=[];
+renderCart();
+message("orderMsg","অর্ডার সফলভাবে জমা হয়েছে। অর্ডার নম্বর: "+data);
+await loadAll();
+}catch(e){message("orderMsg","অর্ডার হয়নি: "+e.message)}
+}
+async function orderAction(fn,id){
+if(!confirm("আপনি কি নিশ্চিত?"))return;
+try{
+const {data,error}=await db.rpc(fn,{p_order_id:id});
+if(error)throw error;
+alert(data||"কাজ সম্পন্ন হয়েছে");
+await loadAll();
+}catch(e){alert("সমস্যা: "+e.message)}
+}
+function showTab(tab){
+["orders","products","customers","ledger"].forEach(t=>{
+$(t+"Tab").classList.toggle("hidden",t!==tab);
+});
+}
+db.auth.onAuthStateChange((_event,session)=>{
+if(!session){loginView(false)}
+});
+startApp().catch(e=>{
+loginView(false);
+message("loginMsg",e.message);
+});
 </script>
 </body>
 </html>
